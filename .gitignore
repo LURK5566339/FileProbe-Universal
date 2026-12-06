@@ -1,0 +1,23 @@
+# 构建产物（注意：app/build/libs 里是 AndroidIDE 编译所需的依赖 jar，必须保留）
+/out/
+/build/
+/.gradle/
+app/build/*
+!app/build/libs/
+*.apk
+*.aab
+*.log
+
+# 本机配置，不要提交
+local.properties
+.idea/
+*.iml
+settings.json
+app/app_config.json
+
+# 签名文件一律不入库
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties

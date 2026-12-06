@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 日间：浅色底 + 品牌蓝，跟随系统浅色模式 -->
+    <color name="bg">#FFFFFF</color>
+    <color name="text_primary">#111111</color>
+    <color name="text_secondary">#555555</color>
+    <color name="text_hint">#999999</color>
+
+    <color name="accent">#3B82F6</color>
+    <color name="divider">#E5E7EB</color>
+
+    <color name="danger">#DC2626</color>
+    <color name="warning">#D97706</color>
+    <color name="success">#16A34A</color>
+
+    <color name="card_bg_color">#F5F6F8</color>
+
+    <color name="old_accent">#E8622C</color>
+    <color name="old_accent_light">#26E8622C</color>
+    <color name="old_risk_bg">#FDE8DE</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- 深色模式适配：这些键在 values-night 里有对应深色值 -->
+    <color name="skeleton_bg">#FAFAFA</color>
+    <color name="skeleton_block">#EAEAEA</color>
+    <color name="panel_alt">#F4F4F4</color>
+    <color name="chip_ok_bg">#E8F5E9</color>
+    <color name="chip_warn_bg">#FFF8E1</color>
+    <color name="chip_danger_bg">#FFEBEE</color>
+    <color name="chip_info_bg">#E5F0FF</color>
+    <color name="on_accent">#FFFFFF</color>
+    <!-- 新版设置页与隐私同意页 -->
+    <color name="ui_bg">#F4F6F9</color>
+    <color name="ui_card">#FFFFFF</color>
+    <color name="ui_stroke">#E8ECF3</color>
+    <color name="ui_label">#8B94A6</color>
+    <color name="ui_accent">#2F6BFF</color>
+    <color name="ui_accent_deep">#1B4ED8</color>
+    <color name="ui_accent_soft">#E8F0FF</color>
+    <color name="ui_glow">#1A2F6BFF</color>
+    <color name="ui_thumb_off">#C3CAD6</color>
+    <color name="ui_track_off">#DFE4EC</color>
+</resources>

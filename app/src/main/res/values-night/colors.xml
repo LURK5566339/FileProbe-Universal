@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 夜间：纯黑底 + 品牌蓝，键名必须与 values/colors.xml 完全一致 -->
+    <color name="bg">#000000</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#BBBBBB</color>
+    <color name="text_hint">#666666</color>
+
+    <color name="accent">#3B82F6</color>
+    <color name="divider">#333333</color>
+
+    <color name="danger">#F87171</color>
+    <color name="warning">#FBBF24</color>
+    <color name="success">#4ADE80</color>
+
+    <color name="card_bg_color">#1E1E1E</color>
+
+    <color name="old_accent">#E8622C</color>
+    <color name="old_accent_light">#26E8622C</color>
+    <color name="old_risk_bg">#FDE8DE</color>
+
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+
+    <!-- 深色模式：骨架屏、结果卡片、历史标签的底色 -->
+    <color name="skeleton_bg">#000000</color>
+    <color name="skeleton_block">#262626</color>
+    <color name="panel_alt">#1C1C1C</color>
+    <color name="chip_ok_bg">#17331F</color>
+    <color name="chip_warn_bg">#3A2C0E</color>
+    <color name="chip_danger_bg">#3A1B1D</color>
+    <color name="chip_info_bg">#16263F</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="ui_bg">#05070B</color>
+    <color name="ui_card">#0D1219</color>
+    <color name="ui_stroke">#1A2230</color>
+    <color name="ui_label">#6E7889</color>
+    <color name="ui_accent">#5A8CFF</color>
+    <color name="ui_accent_deep">#2F6BFF</color>
+    <color name="ui_accent_soft">#132039</color>
+    <color name="ui_glow">#332F6BFF</color>
+    <color name="ui_thumb_off">#7C8797</color>
+    <color name="ui_track_off">#232C3B</color>
+</resources>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/skeleton_bg"
+    android:clickable="true"
+    android:focusable="true">
+
+    <com.xikeworks.fileprobe.universal.SkeletonShimmerView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:paddingTop="40dp">
+
+        <View android:layout_width="180dp" android:layout_height="28dp" android:background="@color/skeleton_block" />
+        <View android:layout_width="260dp" android:layout_height="14dp" android:layout_marginTop="12dp" android:background="@color/skeleton_block" />
+        <View android:layout_width="64dp" android:layout_height="28dp" android:layout_marginTop="24dp" android:background="@color/skeleton_block" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:orientation="horizontal">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="20dp">
+                <View android:layout_width="40dp" android:layout_height="32dp" android:background="@color/skeleton_block" />
+                <View android:layout_width="32dp" android:layout_height="12dp" android:layout_marginTop="8dp" android:background="@color/skeleton_block" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="20dp">
+                <View android:layout_width="40dp" android:layout_height="32dp" android:background="@color/skeleton_block" />
+                <View android:layout_width="32dp" android:layout_height="12dp" android:layout_marginTop="8dp" android:background="@color/skeleton_block" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="20dp">
+                <View android:layout_width="40dp" android:layout_height="32dp" android:background="@color/skeleton_block" />
+                <View android:layout_width="32dp" android:layout_height="12dp" android:layout_marginTop="8dp" android:background="@color/skeleton_block" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="24dp" android:background="@color/skeleton_block">
+            <View android:id="@+id/progress_fill" android:layout_width="0dp" android:layout_height="match_parent" android:background="@color/accent" />
+        </FrameLayout>
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="32dp" android:background="@color/skeleton_block" />
+        <View android:layout_width="120dp" android:layout_height="16dp" android:layout_marginTop="24dp" android:background="@color/skeleton_block" />
+        <View android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="16dp" android:background="@color/panel_alt"/>
+        <View android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="10dp" android:background="@color/panel_alt"/>
+        <View android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="10dp" android:background="@color/panel_alt"/>
+
+        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+
+        <!-- 新增：极简取消按钮 -->
+        <TextView
+            android:id="@+id/btn_cancel_upload"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/card_bg"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="10dp"
+            android:text="取消上传"
+            android:textColor="@color/danger"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tv_status_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:gravity="center"
+            android:text="正在获取文件特征..."
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</RelativeLayout>

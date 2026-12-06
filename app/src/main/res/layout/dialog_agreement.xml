@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/dialog_bg"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@color/accent" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:text="使用前请阅读"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="@color/divider" />
+
+    <ScrollView
+        android:id="@+id/sv_agreement"
+        android:layout_width="match_parent"
+        android:layout_height="260dp"
+        android:layout_marginTop="12dp"
+        android:scrollbars="none">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:lineSpacingExtra="6dp"
+            android:text="用户协议
+
+1. 本工具用于检测文件是否包含已知恶意特征，检测结果来自第三方多引擎平台，仅供参考。
+2. 本工具不保证 100% 准确，检出结果不构成最终安全结论。
+3. 上传的文件会被发送至第三方平台进行分析，请勿上传包含个人隐私的文件。
+4. 本工具不会收集、存储、上传你的任何个人信息。
+5. 使用本工具即表示你已理解并接受以上条款。
+
+
+隐私协议
+
+1. 我们不收集你的任何个人信息。
+2. 你选择的文件仅用于上传检测，检测完成后不会保留在我们的服务器上。
+3. 检测结果会缓存在你的手机本地，方便你重复查看。
+4. 我们不会将你的文件或检测结果用于任何其他用途。
+5. 如不同意以上内容，请勿使用本应用。" />
+    </ScrollView>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="请输入「同意本协议」以继续"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp" />
+
+    <EditText
+        android:id="@+id/et_agree"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/input_bg"
+        android:padding="12dp"
+        android:hint="同意本协议"
+        android:textColorHint="@color/text_hint"
+        android:textColor="@color/text_primary"
+        android:textSize="13sp"
+        android:inputType="text" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginTop="16dp">
+
+        <TextView
+            android:id="@+id/btn_disagree"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:padding="12dp"
+            android:gravity="center"
+            android:background="@drawable/card_bg"
+            android:text="不同意"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <View
+            android:layout_width="12dp"
+            android:layout_height="1dp" />
+
+        <TextView
+            android:id="@+id/btn_agree"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:padding="12dp"
+            android:gravity="center"
+            android:background="@drawable/card_bg"
+            android:text="同意并继续"
+            android:textColor="@color/text_hint"
+            android:textSize="13sp"
+            android:enabled="false" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>XIKEWORKS</title>
+    <meta name="description" content="XIKEWORKS 析刻科技启动页：四格几何标识按角向心聚拢，蓝色边框自左描出，字标横向揭幕，底部技术支持与检测引擎声明分层浮现，停留 2.8 秒后回调进入主界面。">
+    <style>
+        :root {
+            --ink: #0E0E0E;
+            --gray: #8E8E8E;
+            --blue: #0066FF;
+            --ease-soft: cubic-bezier(.22, 1, .36, 1);
+            --ease-glide: cubic-bezier(.65, .05, .36, 1);
+            --ease-settle: cubic-bezier(.34, 1.28, .48, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body { background-color: #FFFFFF; }
+
+        body {
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 整体只负责起手的透明度，位置变化交给各图层自己 */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: -40px;
+            opacity: 0;
+            animation:
+                shellIn 240ms linear 0ms both,
+                drift 2600ms var(--ease-glide) 700ms both;
+        }
+
+        /* 几何 Logo 区域 */
+        .logo-wrap {
+            position: relative;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 环境光：给纯白底一点纵深，透明度压得很低 */
+        .glow {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 260px;
+            height: 260px;
+            margin-left: -130px;
+            margin-top: -130px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%,
+                        rgba(0, 102, 255, .11) 0%,
+                        rgba(0, 102, 255, .045) 42%,
+                        rgba(0, 102, 255, 0) 70%);
+            opacity: 0;
+            animation: glowIn 1300ms var(--ease-soft) 60ms both;
+            pointer-events: none;
+        }
+
+        .glow-core {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%,
+                        rgba(0, 102, 255, .07) 0%,
+                        rgba(0, 102, 255, 0) 62%);
+            transform-origin: 50% 50%;
+            animation: breathe 3200ms ease-in-out 1400ms infinite both;
+        }
+
+        .logo-grid {
+            position: relative;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            width: 72px;
+            height: 72px;
+        }
+
+        .box {
+            width: 100%;
+            height: 100%;
+            border-radius: 2px;
+            opacity: 0;
+            transform-origin: 50% 50%;
+            animation: boxIn 760ms var(--ease-soft) both;
+        }
+
+        /* 左上：黑，从左上角向心落下 */
+        .box-black {
+            background-color: var(--ink);
+            --tx: -9px;
+            --ty: -9px;
+            --s: .74;
+            animation-delay: 140ms;
+        }
+
+        /* 右上：灰，从右上角向心落下 */
+        .box-gray {
+            background-color: var(--gray);
+            --tx: 9px;
+            --ty: -9px;
+            --s: .88;
+            animation-delay: 240ms;
+        }
+
+        /* 左下：蓝框白底，蓝色边框自左向右描出 */
+        .box-outline {
+            position: relative;
+            background-color: #FFFFFF;
+            --tx: -9px;
+            --ty: 9px;
+            --s: .9;
+            animation-delay: 340ms;
+        }
+
+        .box-outline .frame {
+            position: absolute;
+            inset: 0;
+            border: 6px solid var(--blue);
+            border-radius: 2px;
+            -webkit-clip-path: inset(0 100% 0 0);
+            clip-path: inset(0 100% 0 0);
+            animation: drawFrame 700ms var(--ease-glide) 430ms both;
+        }
+
+        /* 右下：蓝，最后一块归位，带一点回弹 */
+        .box-blue {
+            background-color: var(--blue);
+            --tx: 9px;
+            --ty: 9px;
+            --s: .68;
+            animation-delay: 460ms;
+            animation-timing-function: var(--ease-settle);
+        }
+
+        /* 文字标识：横向揭幕 */
+        .brand-name {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--ink);
+            letter-spacing: 8px;
+            margin-left: 8px;
+            margin-bottom: 12px;
+            -webkit-clip-path: inset(0 100% 0 0);
+            clip-path: inset(0 100% 0 0);
+            animation: wipe 840ms var(--ease-soft) 820ms both;
+        }
+
+        .brand-sub {
+            font-size: 14px;
+            color: #999999;
+            letter-spacing: 6px;
+            margin-left: 6px;
+            opacity: 0;
+            animation: riseIn 560ms var(--ease-soft) 1020ms both;
+            --ty: 7px;
+        }
+
+        /* 底部声明区 */
+        .footer {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            text-align: center;
+        }
+
+        .footer-item {
+            margin-bottom: 12px;
+            opacity: 0;
+            animation: riseIn 620ms var(--ease-soft) both;
+            --ty: 9px;
+        }
+
+        .footer-item:first-child { animation-delay: 1340ms; }
+        .footer-item:last-child { animation-delay: 1590ms; }
+
+        /* 非官方出品声明：常驻一行，不参与主视觉时序 */
+        .footer-item-disclaimer {
+            animation-delay: 1840ms;
+            margin-bottom: 0;
+            padding: 0 18px;
+        }
+
+        .footer-disclaimer {
+            font-size: 9.5px;
+            color: #B0B0B0;
+            line-height: 1.6;
+            letter-spacing: 0.2px;
+        }
+
+        .footer-text {
+            font-size: 11px;
+            color: #B0B0B0;
+            line-height: 1.5;
+        }
+
+        .footer-highlight {
+            color: #666666;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        .divider {
+            width: 24px;
+            height: 1px;
+            background-color: #EAEAEA;
+            margin: 4px 0 16px 0;
+            transform: scaleX(0);
+            animation: drawLine 620ms var(--ease-glide) 1470ms both;
+        }
+
+        @keyframes shellIn {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+
+        @keyframes drift {
+            from { transform: translate3d(0, 0, 0); }
+            to   { transform: translate3d(0, -2px, 0); }
+        }
+
+        @keyframes glowIn {
+            from { opacity: 0; transform: scale(.84); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes breathe {
+            0%   { transform: scale(1);    opacity: .85; }
+            50%  { transform: scale(1.06); opacity: 1; }
+            100% { transform: scale(1);    opacity: .85; }
+        }
+
+        @keyframes boxIn {
+            from { opacity: 0; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(var(--s, .8)); }
+            to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+
+        @keyframes drawFrame {
+            from {
+                -webkit-clip-path: inset(0 100% 0 0);
+                clip-path: inset(0 100% 0 0);
+            }
+            to {
+                -webkit-clip-path: inset(0 0 0 0);
+                clip-path: inset(0 0 0 0);
+            }
+        }
+
+        @keyframes wipe {
+            from {
+                -webkit-clip-path: inset(0 100% 0 0);
+                clip-path: inset(0 100% 0 0);
+                opacity: .4;
+                transform: translate3d(0, 4px, 0);
+            }
+            to {
+                -webkit-clip-path: inset(0 0 0 0);
+                clip-path: inset(0 0 0 0);
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        @keyframes riseIn {
+            from { opacity: 0; transform: translate3d(0, var(--ty, 8px), 0); }
+            to   { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+
+        @keyframes drawLine {
+            from { transform: scaleX(0); }
+            to   { transform: scaleX(1); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .container,
+            .glow,
+            .glow-core,
+            .box,
+            .box-outline .frame,
+            .brand-name,
+            .brand-sub,
+            .footer-item,
+            .divider {
+                animation-duration: 1ms !important;
+                animation-delay: 0ms !important;
+                animation-iteration-count: 1 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="logo-wrap">
+            <div class="glow" aria-hidden="true"><div class="glow-core"></div></div>
+
+            <!-- 纯 CSS 还原的 XIKEWORKS 几何 Logo -->
+            <div class="logo-grid">
+                <div class="box box-black"></div>
+                <div class="box box-gray"></div>
+                <div class="box box-outline"><div class="frame"></div></div>
+                <div class="box box-blue"></div>
+            </div>
+        </div>
+
+        <div class="brand-name">XIKEWORKS</div>
+        <div class="brand-sub">析刻科技 · FileProbe 通用版</div>
+    </div>
+
+    <div class="footer">
+        <!-- 技术支持 -->
+        <div class="footer-item">
+            <div class="footer-text">由 析刻科技 提供技术支持</div>
+            <div class="footer-text footer-highlight">POWERED BY XIKEWORKS</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 数据来源声明 -->
+        <div class="footer-item">
+            <div class="footer-text">检测引擎来源</div>
+            <div class="footer-text footer-highlight">由你配置的第三方平台</div>
+            <div class="footer-text" style="font-size: 10px; margin-top: 2px;">VirusTotal · ThreatBook · MetaDefender · 自定义</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- 非官方出品声明 -->
+        <div class="footer-item footer-item-disclaimer">
+            <div class="footer-disclaimer">检测请求直接发往你在设置里配置的平台，本机不保存任何平台密钥之外的内容。</div>
+        </div>
+    </div>
+
+    <script>
+        // 停留 2.8 秒后自动跳转进入主界面
+        setTimeout(() => {
+            if (window.AndroidInterface && window.AndroidInterface.onAnimationEnd) {
+                window.AndroidInterface.onAnimationEnd();
+            }
+        }, 2800);
+    </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 左上：黑色实心方块 -->
+    <path
+        android:fillColor="#0E0E0E"
+        android:pathData="M36,36 h14 a2,2 0 0 1 2,2 v14 a2,2 0 0 1 -2,2 h-14 a2,2 0 0 1 -2,-2 v-14 a2,2 0 0 1 2,-2 z" />
+
+    <!-- 右上：灰色实心方块 -->
+    <path
+        android:fillColor="#8E8E8E"
+        android:pathData="M58,36 h14 a2,2 0 0 1 2,2 v14 a2,2 0 0 1 -2,2 h-14 a2,2 0 0 1 -2,-2 v-14 a2,2 0 0 1 2,-2 z" />
+
+    <!-- 左下：蓝色描边方块（白底） -->
+    <!-- 外层蓝色边框 -->
+    <path
+        android:fillColor="#0066FF"
+        android:pathData="M36,56 h14 a2,2 0 0 1 2,2 v14 a2,2 0 0 1 -2,2 h-14 a2,2 0 0 1 -2,-2 v-14 a2,2 0 0 1 2,-2 z" />
+    <!-- 内层镂空（挖出白色中心） -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,59 h8 a1,1 0 0 1 1,1 v8 a1,1 0 0 1 -1,1 h-8 a1,1 0 0 1 -1,-1 v-8 a1,1 0 0 1 1,-1 z" />
+
+    <!-- 右下：蓝色实心方块 -->
+    <path
+        android:fillColor="#0066FF"
+        android:pathData="M58,56 h14 a2,2 0 0 1 2,2 v14 a2,2 0 0 1 -2,2 h-14 a2,2 0 0 1 -2,-2 v-14 a2,2 0 0 1 2,-2 z" />
+
+</vector>
