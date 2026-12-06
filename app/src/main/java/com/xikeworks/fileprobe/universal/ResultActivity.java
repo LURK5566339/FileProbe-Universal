@@ -24,8 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 多平台检测结果页。
- * 每个平台一段：平台名 + 检出/总数 + 该平台的引擎明细，单平台失败只影响自己那一段。
+ * 检测结果页。
+ * 单平台模式：顶部一行写明这次用的是哪家平台、它支持哪些方式，下面直接是这一家的引擎明细，
+ * 同名引擎先合并再展示。1.1.0 及更早的历史记录里存的是一整轮多平台结果，仍然按平台分段显示。
  */
 public class ResultActivity extends AppCompatActivity {
 
@@ -84,7 +85,8 @@ public class ResultActivity extends AppCompatActivity {
         View barTimeout = findViewById(R.id.bar_timeout);
         View barUndetected = findViewById(R.id.bar_undetected);
 
-        tvTitle.setText("多平台检测报告");
+        ProviderResult single = results.size() == 1 ? results.get(0) : null;
+        tvTitle.setText(single == null ? "历史检测报告" : "检测报告");
         if (fileName != null && !fileName.isEmpty()) {
             tvFileName.setText(fileName + (hash.isEmpty() ? "" : "\n" + hash));
             tvFileName.setVisibility(View.VISIBLE);
@@ -92,6 +94,16 @@ public class ResultActivity extends AppCompatActivity {
             tvFileName.setVisibility(View.GONE);
         }
 
+        listContainer.removeAllViews();
+        animCount = 0;
+
+        if (single != null) {
+            renderSingle(single, tvRisk, tvTotal, tvDetected, tvTimeout, tvUndetected,
+                    barDetected, barTimeout, barUndetected);
+            return;
+        }
+
+        // 1.1.0 及更早的历史记录里存的是一整轮多平台结果，仍然按平台分段显示，不做合并。
         int reported = 0, totalDetected = 0, noRecord = 0, clean = 0, failed = 0, risky = 0;
         for (ProviderResult r : results) {
             if (r.hasReport()) {
@@ -130,14 +142,12 @@ public class ResultActivity extends AppCompatActivity {
         }
 
         int denom = Math.max(1, risky + failed + noRecord + clean);
-        if (denom > 0) {
-            ((LinearLayout.LayoutParams) barDetected.getLayoutParams()).weight = (float) risky / denom;
-            ((LinearLayout.LayoutParams) barTimeout.getLayoutParams()).weight = (float) (failed + noRecord) / denom;
-            ((LinearLayout.LayoutParams) barUndetected.getLayoutParams()).weight = (float) clean / denom;
-            barDetected.requestLayout();
-            barTimeout.requestLayout();
-            barUndetected.requestLayout();
-        }
+        ((LinearLayout.LayoutParams) barDetected.getLayoutParams()).weight = (float) risky / denom;
+        ((LinearLayout.LayoutParams) barTimeout.getLayoutParams()).weight = (float) (failed + noRecord) / denom;
+        ((LinearLayout.LayoutParams) barUndetected.getLayoutParams()).weight = (float) clean / denom;
+        barDetected.requestLayout();
+        barTimeout.requestLayout();
+        barUndetected.requestLayout();
 
         StringBuilder sb = new StringBuilder();
         sb.append("查询平台: ").append(reported).append(" 个");
@@ -149,9 +159,6 @@ public class ResultActivity extends AppCompatActivity {
             sb.append("\n").append(r.providerName).append("：").append(r.summaryText());
         }
         statsText = sb.toString();
-
-        listContainer.removeAllViews();
-        animCount = 0;
 
         if (results.isEmpty()) {
             addHeader(listContainer, "说明", C_MUTED);
@@ -170,17 +177,175 @@ public class ResultActivity extends AppCompatActivity {
                 addRow(ProviderResult.statusLabel(r.status), r.message, color);
                 continue;
             }
-            renderEngines(r);
+            renderEngines(dedupeEngines(r.engines), r);
         }
     }
 
+    /** 单平台展示：顶部一块平台摘要，下面直接是这一家的引擎明细，不再按平台分行。 */
+    private void renderSingle(ProviderResult r, TextView tvRisk, TextView tvTotal, TextView tvDetected,
+                              TextView tvTimeout, TextView tvUndetected, View barDetected,
+                              View barTimeout, View barUndetected) {
+        List<EngineRow> rows = dedupeEngines(r.engines);
+        int det = 0, sus = 0, clean = 0, unknown = 0;
+        for (EngineRow e : rows) {
+            if (e.kind == EngineRow.KIND_DETECTED) det++;
+            else if (e.kind == EngineRow.KIND_SUSPICIOUS) sus++;
+            else if (e.kind == EngineRow.KIND_CLEAN) clean++;
+            else unknown++;
+        }
+        int detected = r.detected > 0 ? r.detected : det;
+        int total = r.total > 0 ? Math.max(r.total, rows.size()) : rows.size();
+        int timeout = Math.max(r.timeout, unknown);
+        int undetected = Math.max(0, total - detected - timeout);
+
+        tvTotal.setText(String.valueOf(total));
+        tvDetected.setText(String.valueOf(detected));
+        tvTimeout.setText(String.valueOf(timeout));
+        tvUndetected.setText(String.valueOf(undetected));
+
+        if (!r.hasReport()) {
+            riskLabel = ProviderResult.statusLabel(r.status);
+            tvRisk.setText(riskLabel);
+            tvRisk.setBackgroundTintList(ColorStateList.valueOf(C_MUTED));
+            ((LinearLayout.LayoutParams) barDetected.getLayoutParams()).weight = 0f;
+            ((LinearLayout.LayoutParams) barTimeout.getLayoutParams()).weight = 1f;
+            ((LinearLayout.LayoutParams) barUndetected.getLayoutParams()).weight = 0f;
+        } else {
+            if (detected <= 0) {
+                riskLabel = "安全";
+                tvRisk.setBackgroundTintList(ColorStateList.valueOf(C_OK));
+            } else if (detected <= 2) {
+                riskLabel = "可疑";
+                tvRisk.setBackgroundTintList(ColorStateList.valueOf(C_WARN));
+            } else {
+                riskLabel = "危险";
+                tvRisk.setBackgroundTintList(ColorStateList.valueOf(C_BAD));
+            }
+            tvRisk.setText(riskLabel);
+            int denom = Math.max(1, detected + sus + undetected + timeout);
+            ((LinearLayout.LayoutParams) barDetected.getLayoutParams()).weight = (float) (detected + sus) / denom;
+            ((LinearLayout.LayoutParams) barTimeout.getLayoutParams()).weight = (float) timeout / denom;
+            ((LinearLayout.LayoutParams) barUndetected.getLayoutParams()).weight = (float) undetected / denom;
+        }
+        barDetected.requestLayout();
+        barTimeout.requestLayout();
+        barUndetected.requestLayout();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("查询平台: ").append(r.providerName);
+        sb.append("\n结果: ").append(r.summaryText());
+        if (r.costMs > 0) sb.append("\n耗时: ").append(r.costMs).append(" ms");
+        if (clean > 0) sb.append("\n未检出引擎: ").append(clean);
+        if (rows.size() < r.engines.size()) {
+            sb.append("\n同名引擎已合并: ").append(r.engines.size() - rows.size()).append(" 条");
+        }
+        statsText = sb.toString();
+
+        addHeader(listContainer, "查询平台", C_MUTED);
+        int summaryColor;
+        if (!r.hasReport()) {
+            summaryColor = (r.status == ProviderResult.STATUS_AUTH_FAIL
+                    || r.status == ProviderResult.STATUS_HTTP_ERROR
+                    || r.status == ProviderResult.STATUS_PARSE_ERROR
+                    || r.status == ProviderResult.STATUS_NETWORK_ERROR) ? C_WARN
+                    : (r.status == ProviderResult.STATUS_RATE_LIMIT ? C_BAD : C_MUTED);
+        } else {
+            summaryColor = detected > 0 ? C_BAD : C_OK;
+        }
+        CloudProvider current = ProviderRegistry.byId(this, r.providerId);
+        String caps = current == null ? "" : com.xikeworks.fileprobe.universal.cloud.ProviderCapabilities.text(current);
+        String summaryLine = r.hasReport()
+                ? r.summaryText() + (r.costMs > 0 ? " · " + r.costMs + " ms" : "")
+                : ProviderResult.statusLabel(r.status);
+        if (!caps.isEmpty()) summaryLine = summaryLine + " · " + caps;
+        addRow(r.providerName, summaryLine, summaryColor);
+
+        if (!r.hasReport()) {
+            addRow("没有拿到报告", r.message, C_MUTED);
+            return;
+        }
+        if (r.message != null && !r.message.isEmpty()) addRow("平台说明", r.message, C_MUTED);
+        renderEngines(rows, r);
+    }
+
+    /** 同名引擎合并：同一款引擎在一个聚合平台里出现多次时只留一条，保留最重的结论与原始名字。 */
+    private static List<EngineRow> dedupeEngines(List<EngineRow> src) {
+        List<EngineRow> out = new ArrayList<>();
+        if (src == null) return out;
+        java.util.Map<String, EngineRow> kept = new java.util.LinkedHashMap<>();
+        java.util.Map<String, List<String>> names = new java.util.LinkedHashMap<>();
+        for (EngineRow e : src) {
+            String key = engineKey(e.engine);
+            if (key.isEmpty()) {
+                out.add(e);
+                continue;
+            }
+            EngineRow first = kept.get(key);
+            if (first == null) {
+                EngineRow copy = new EngineRow(e.engine, e.verdict, e.kind);
+                kept.put(key, copy);
+                List<String> nm = new ArrayList<>();
+                if (e.engine != null && !e.engine.isEmpty()) nm.add(e.engine);
+                names.put(key, nm);
+                out.add(copy);
+                continue;
+            }
+            List<String> nm = names.get(key);
+            if (e.engine != null && !e.engine.isEmpty() && !nm.contains(e.engine)) nm.add(e.engine);
+            if (engineRank(e.kind) > engineRank(first.kind)) {
+                first.kind = e.kind;
+                first.verdict = e.verdict;
+                if (e.engine != null && !e.engine.isEmpty()) first.engine = e.engine;
+            } else if (engineRank(e.kind) == engineRank(first.kind)
+                    && e.verdict != null && !e.verdict.isEmpty()
+                    && !e.verdict.equals(first.verdict)) {
+                first.verdict = (first.verdict == null || first.verdict.isEmpty())
+                        ? e.verdict : first.verdict + " / " + e.verdict;
+            }
+        }
+        for (java.util.Map.Entry<String, List<String>> en : names.entrySet()) {
+            List<String> nm = en.getValue();
+            if (nm.size() < 2) continue;
+            EngineRow row = kept.get(en.getKey());
+            if (row == null) continue;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < nm.size(); i++) {
+                if (i > 0) sb.append("、");
+                sb.append(nm.get(i));
+            }
+            String head = row.verdict == null || row.verdict.isEmpty() ? "" : row.verdict + "\n";
+            row.verdict = head + "（同名引擎合并：" + sb + "）";
+        }
+        return out;
+    }
+
+    /** 引擎名归一化：小写、去掉空格标点，再剥掉 Labs/Antivirus 这类常见后缀。 */
+    private static String engineKey(String name) {
+        if (name == null) return "";
+        String k = name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        String[] suffixes = {"antivirus", "security", "software", "labs", "lab", "gmbh", "inc", "av"};
+        for (String suffix : suffixes) {
+            if (k.length() > suffix.length() + 2 && k.endsWith(suffix)) {
+                k = k.substring(0, k.length() - suffix.length());
+            }
+        }
+        return k;
+    }
+
+    private static int engineRank(int kind) {
+        if (kind == EngineRow.KIND_DETECTED) return 3;
+        if (kind == EngineRow.KIND_SUSPICIOUS) return 2;
+        if (kind == EngineRow.KIND_UNKNOWN) return 1;
+        return 0;
+    }
+
     /** 一个平台的引擎明细：检出 / 可疑 / 超时未知 全展示，未检出的先给前几条，可展开。 */
-    private void renderEngines(final ProviderResult r) {
+    private void renderEngines(List<EngineRow> engineRows, final ProviderResult r) {
         List<EngineRow> detected = new ArrayList<>();
         List<EngineRow> suspicious = new ArrayList<>();
         List<EngineRow> unknown = new ArrayList<>();
         final List<EngineRow> cleanRows = new ArrayList<>();
-        for (EngineRow e : r.engines) {
+        for (EngineRow e : engineRows) {
             if (e.kind == EngineRow.KIND_DETECTED) detected.add(e);
             else if (e.kind == EngineRow.KIND_SUSPICIOUS) suspicious.add(e);
             else if (e.kind == EngineRow.KIND_CLEAN) cleanRows.add(e);
@@ -276,7 +441,7 @@ public class ResultActivity extends AppCompatActivity {
         final CloudProvider vt = ProviderRegistry.byId(this, "virustotal");
         boolean canUpload = vt != null && vt.supportsUpload()
                 && !localPath.isEmpty() && new File(localPath).exists()
-                && ProviderStore.hasKey(this, "virustotal");
+                && ProviderStore.isSelected(this, "virustotal");
         if (!canUpload) {
             btn.setVisibility(View.GONE);
             return;
@@ -477,7 +642,7 @@ public class ResultActivity extends AppCompatActivity {
 
     private void exportAsText() {
         StringBuilder sb = new StringBuilder();
-        sb.append("FileProbe 通用版 多平台检测报告\n");
+        sb.append("FileProbe 通用版 检测报告\n");
         sb.append("文件：").append(fileName).append("\n");
         if (!hash.isEmpty()) sb.append("哈希：").append(hash).append("\n");
         sb.append("结论：").append(riskLabel).append("\n\n");
@@ -485,7 +650,7 @@ public class ResultActivity extends AppCompatActivity {
             sb.append("[").append(r.providerName).append("] ").append(r.summaryText()).append("\n");
             if (r.hasReport()) {
                 if (r.detected > 0) {
-                    for (EngineRow e : r.engines) {
+                    for (EngineRow e : dedupeEngines(r.engines)) {
                         if (e.kind == EngineRow.KIND_DETECTED) {
                             sb.append("  ").append(e.engine).append("：").append(e.verdict).append("\n");
                         }

@@ -106,6 +106,7 @@ public class FileFragment extends Fragment {
         loadHistory();
         checkNetworkStatus();
         updateCacheCount();
+        applyPlatformUi();
     }
 
     private void loadHistory() {
@@ -118,6 +119,27 @@ public class FileFragment extends Fragment {
             tvEmptyHint.setVisibility(View.GONE);
             adapter = new HistoryAdapter(list, this::onHistoryClick);
             rvHistory.setAdapter(adapter);
+        }
+    }
+
+    /** 按当前平台的能力决定这张卡能做什么：不支持文件上传的平台，这里就只做本地哈希查询。 */
+    private void applyPlatformUi() {
+        View v = getView();
+        if (v == null) return;
+        TextView title = v.findViewById(R.id.tv_add_file_title);
+        TextView sub = v.findViewById(R.id.tv_add_file_sub);
+        com.xikeworks.fileprobe.universal.cloud.CloudProvider p =
+                com.xikeworks.fileprobe.universal.cloud.ProviderStore.effectiveProvider(getContext());
+        boolean canUpload = p != null && p.supportsUpload();
+        if (title != null) title.setText(canUpload ? "上传文件检测" : "文件哈希检测");
+        if (sub != null) {
+            if (p == null) {
+                sub.setText("还没有可用平台，先去设置里选一家并填好 Key");
+            } else if (canUpload) {
+                sub.setText("点击选择任意文件，先在本机算哈希，需要时可上传给 " + p.displayName());
+            } else {
+                sub.setText("点击选择文件，本机算哈希后查询 " + p.displayName() + "（该平台不支持文件上传）");
+            }
         }
     }
 
@@ -236,15 +258,9 @@ public class FileFragment extends Fragment {
 
     /** 探测用地址：取已配置平台的主机根路径，只验证连通性。 */
     private String probeUrl() {
-        String endpoint = null;
-        for (com.xikeworks.fileprobe.universal.cloud.CloudProvider p
-                : com.xikeworks.fileprobe.universal.cloud.ProviderRegistry.all(getContext())) {
-            if (com.xikeworks.fileprobe.universal.cloud.ProviderStore.isEnabled(getContext(), p.id())
-                    && com.xikeworks.fileprobe.universal.cloud.ProviderStore.hasKey(getContext(), p.id())) {
-                endpoint = p.endpoint();
-                break;
-            }
-        }
+        com.xikeworks.fileprobe.universal.cloud.CloudProvider current =
+                com.xikeworks.fileprobe.universal.cloud.ProviderStore.effectiveProvider(getContext());
+        String endpoint = current == null ? null : current.endpoint();
         if (endpoint == null) return "https://www.virustotal.com/";
         try {
             java.net.URL u = new java.net.URL(endpoint);
@@ -299,8 +315,8 @@ public class FileFragment extends Fragment {
         final int ready = com.xikeworks.fileprobe.universal.cloud.ProviderStore.readyCount(getContext());
         if (ready == 0) {
             new ConfirmDialog(getContext())
-                    .setTitleText("还没有配置平台 Key")
-                    .setMessage("通用版不内置任何 Key，查询前需要你自己配置。\n\n请到「设置 - 平台 Key 配置」填写 VirusTotal、ThreatBook 或 MetaDefender 的 Key，也可以接一个自定义接口。")
+                    .setTitleText("还没有可用的查询平台")
+                    .setMessage("通用版不内置任何 Key，查询前需要你自己配置。\n\n请到「设置 - 平台 Key 配置」填一家平台的 Key（VirusTotal、微步 ThreatBook、MetaDefender 或自定义接口），再在「设置 - 查询平台」里选中它。")
                     .setPositive("去配置", () -> startActivity(new Intent(getContext(), ProvidersActivity.class)))
                     .setNegative("取消", null)
                     .show();
@@ -330,10 +346,13 @@ public class FileFragment extends Fragment {
                     return;
                 }
 
-                Ui.post(() -> loading.setMessage("正在并发查询 " + ready + " 个平台..."));
+                final com.xikeworks.fileprobe.universal.cloud.CloudProvider current =
+                        com.xikeworks.fileprobe.universal.cloud.ProviderStore.effectiveProvider(getContext());
+                Ui.post(() -> loading.setMessage("正在查询 "
+                        + (current == null ? "平台" : current.displayName()) + "..."));
 
                 java.util.List<com.xikeworks.fileprobe.universal.cloud.ProviderResult> results =
-                        com.xikeworks.fileprobe.universal.cloud.UniversalQuery.queryAllBlocking(getContext(), sha256);
+                        com.xikeworks.fileprobe.universal.cloud.UniversalQuery.querySelectedBlocking(getContext(), sha256);
                 final String pack = com.xikeworks.fileprobe.universal.cloud.ProviderResult.pack(sha256, fileName, results);
                 final String risk = ScanFlow.riskLabel(results);
                 final String msg = ScanFlow.summary(results);

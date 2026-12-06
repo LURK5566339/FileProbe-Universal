@@ -9,8 +9,8 @@ package com.xikeworks.fileprobe.universal;
  */
 public class Config {
 
-    public static final String VERSION_NAME = "1.1.0";
-    public static final int VERSION_CODE = 4;
+    public static final String VERSION_NAME = "1.2.0";
+    public static final int VERSION_CODE = 5;
 
     /** 通用版标识，用于界面与分享文案。 */
     public static final String EDITION = "通用版";

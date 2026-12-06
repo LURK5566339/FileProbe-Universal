@@ -25,25 +25,18 @@ public class ScanFlow {
         return "危险";
     }
 
+    /** 历史列表与缓存里显示的一行摘要。 */
     public static String summary(List<ProviderResult> results) {
-        int reported = 0, detected = 0, skipped = 0, failed = 0;
-        StringBuilder sb = new StringBuilder();
-        for (ProviderResult r : results) {
-            if (r.hasReport()) {
-                reported++;
-                detected += r.detected;
-                sb.append(r.providerName).append(" ").append(r.detected).append("/").append(r.total).append("；");
-            } else if (r.status == ProviderResult.STATUS_NO_KEY || r.status == ProviderResult.STATUS_DISABLED) {
-                skipped++;
-            } else {
-                failed++;
-            }
-        }
+        if (results == null || results.isEmpty()) return "没有拿到查询结果";
+        ProviderResult r = results.get(0);
         StringBuilder out = new StringBuilder();
-        out.append(reported).append(" 个平台返回结果，共 ").append(detected).append(" 个引擎检出");
-        if (skipped > 0) out.append("；").append(skipped).append(" 个平台未配置或已关闭");
-        if (failed > 0) out.append("；").append(failed).append(" 个平台查询异常");
-        if (sb.length() > 0) out.append("\n").append(sb.toString());
+        out.append(r.providerName).append("：").append(r.summaryText());
+        if (r.hasReport()) {
+            out.append("（").append(r.detected).append(" 个引擎检出 / 共 ")
+                    .append(r.total).append(" 个引擎）");
+        } else if (r.message != null && !r.message.isEmpty()) {
+            out.append("\n").append(r.message);
+        }
         return out.toString();
     }
 

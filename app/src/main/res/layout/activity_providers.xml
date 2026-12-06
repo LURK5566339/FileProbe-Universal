@@ -45,7 +45,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="通用版不内置任何 Key。你自己在各平台申请后填进来，查询时会并发调用所有已配置且启用的平台；留空的平台直接跳过，并会明确提示未配置。"
+            android:text="通用版不内置任何 Key。你自己在各平台申请后填进来；打开右侧开关即把该平台设为当前查询平台，一次只查它一家。留空的平台不会发起请求。"
             android:textColor="@color/text_secondary"
             android:textSize="12sp"
             android:lineSpacingExtra="4dp" />
@@ -241,7 +241,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="点平台行填写或修改 Key，右侧开关决定这次查询是否调用它。验证按钮只会发一次最轻量的请求。"
+            android:text="点平台行填写或修改 Key；右侧开关是单选，选中的那家就是当前查询平台。每行下面标的是该平台支持的方式，主界面只显示当前平台支持的入口。验证按钮只会发一次最轻量的请求。"
             android:textColor="@color/text_hint"
             android:textSize="11sp"
             android:lineSpacingExtra="3dp" />

@@ -27,8 +27,18 @@ public interface CloudProvider {
     /** 提交方式说明，例如 "只传哈希（MD5/SHA1/SHA256）"、"支持文件上传"。 */
     String submitMode();
 
-    /** 是否支持直接上传文件。 */
+    /** 是否支持直接上传文件到平台分析。目前只有 VirusTotal 实现。 */
     boolean supportsUpload();
+
+    /** 是否支持按哈希查询。四家都实现，留成方法是为了界面能按能力生成。 */
+    default boolean supportsHashQuery() {
+        return true;
+    }
+
+    /** 是否支持提交网址做网页扫描。目前没有任何一家实现，界面据此不显示这个入口。 */
+    default boolean supportsUrlScan() {
+        return false;
+    }
 
     /** 自定义接口需要额外配置（URL / 方法 / 头 / 参数模板）。 */
     boolean needsCustomConfig();

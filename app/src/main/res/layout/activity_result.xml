@@ -32,7 +32,7 @@
                     android:id="@+id/tv_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="多平台检测报告"
+                    android:text="检测报告"
                     android:textColor="@color/text_primary"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -303,7 +303,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="平台"
+                        android:text="引擎数"
                         android:textColor="@color/text_hint"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -327,7 +327,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="检出引擎"
+                        android:text="检出"
                         android:textColor="@color/text_hint"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -351,7 +351,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="未收录"
+                        android:text="超时/未知"
                         android:textColor="@color/text_hint"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -374,7 +374,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="干净"
+                        android:text="未检出"
                         android:textColor="@color/text_hint"
                         android:textSize="11sp"
                         android:textStyle="bold" />

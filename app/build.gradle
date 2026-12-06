@@ -1,6 +1,4 @@
-plugins {
-    id 'com.android.application'
-}
+apply plugin: 'com.android.application'
 
 android {
     compileSdk 31
@@ -9,8 +7,8 @@ android {
         applicationId "com.xikeworks.fileprobe.universal"
         minSdk 28
         targetSdk 31
-        versionCode 4
-        versionName "1.1.0"
+        versionCode 5
+        versionName "1.2.0"
     }
 
     buildFeatures {

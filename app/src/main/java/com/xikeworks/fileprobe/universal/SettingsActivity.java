@@ -76,6 +76,9 @@ public class SettingsActivity extends AppCompatActivity {
         swKeyboard.setOnCheckedChangeListener((b, checked) ->
                 sp.edit().putBoolean(KEY_KEYBOARD_FOLLOW, checked).apply());
 
+        // 查询平台（单平台模式）：一次只查一家
+        findViewById(R.id.row_platform).setOnClickListener(v -> showPlatformDialog());
+
         // 平台 Key 配置入口
         findViewById(R.id.row_providers).setOnClickListener(v ->
                 startActivity(new android.content.Intent(this, ProvidersActivity.class)));
@@ -113,7 +116,7 @@ public class SettingsActivity extends AppCompatActivity {
                     .start();
             index++;
         }
-        int[] pressables = {R.id.row_providers, R.id.row_theme, R.id.row_haptic,
+        int[] pressables = {R.id.row_platform, R.id.row_providers, R.id.row_theme, R.id.row_haptic,
                 R.id.row_history, R.id.row_whitelist, R.id.row_cleanup,
                 R.id.btn_haptic_test, R.id.btn_haptic_test_long};
         for (int id : pressables) {
@@ -156,6 +159,48 @@ public class SettingsActivity extends AppCompatActivity {
         } else {
             tv.setText("已配置 " + ready + " / " + total + " 个平台");
         }
+
+        TextView tvPlatform = findViewById(R.id.tv_platform_value);
+        if (tvPlatform != null) {
+            com.xikeworks.fileprobe.universal.cloud.CloudProvider sel =
+                    com.xikeworks.fileprobe.universal.cloud.ProviderStore.effectiveProvider(this);
+            tvPlatform.setText(sel == null ? "未选择" : sel.displayName());
+        }
+    }
+
+    /** 平台单选：只决定查哪一家，每家支持的方式直接写在选项下面。 */
+    private void showPlatformDialog() {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_platform);
+
+        final String[] ids = {"virustotal", "threatbook", "metadefender", "custom"};
+        final int[] rowIds = {R.id.opt_vt, R.id.opt_tb, R.id.opt_md, R.id.opt_custom};
+        final int[] nameIds = {R.id.tv_opt_vt_name, R.id.tv_opt_tb_name, R.id.tv_opt_md_name, R.id.tv_opt_custom_name};
+        final int[] capIds = {R.id.tv_opt_vt_caps, R.id.tv_opt_tb_caps, R.id.tv_opt_md_caps, R.id.tv_opt_custom_caps};
+
+        for (int i = 0; i < ids.length; i++) {
+            final String id = ids[i];
+            com.xikeworks.fileprobe.universal.cloud.CloudProvider p =
+                    com.xikeworks.fileprobe.universal.cloud.ProviderRegistry.byId(this, id);
+            if (p == null) continue;
+            boolean configured = com.xikeworks.fileprobe.universal.cloud.ProviderStore.hasKey(this, id);
+            TextView name = dialog.findViewById(nameIds[i]);
+            TextView caps = dialog.findViewById(capIds[i]);
+            name.setText(p.displayName() + (configured ? "" : "（未配置 Key）"));
+            caps.setText(com.xikeworks.fileprobe.universal.cloud.ProviderCapabilities.text(p));
+            highlight(dialog.findViewById(rowIds[i]),
+                    com.xikeworks.fileprobe.universal.cloud.ProviderStore.isSelected(this, id));
+            dialog.findViewById(rowIds[i]).setOnClickListener(v -> {
+                com.xikeworks.fileprobe.universal.cloud.ProviderStore.setSelectedId(this, id);
+                dialog.dismiss();
+                refreshProviderSummary();
+            });
+        }
+
+        dialog.show();
+        DialogUi.applyStandard(dialog);
+        DialogUi.rippleAll(this, dialog.getWindow() == null ? null : dialog.getWindow().getDecorView());
     }
 
     private String versionCodeText() {

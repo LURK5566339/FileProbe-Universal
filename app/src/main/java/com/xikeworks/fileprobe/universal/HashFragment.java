@@ -68,8 +68,8 @@ public class HashFragment extends Fragment {
         final int ready = com.xikeworks.fileprobe.universal.cloud.ProviderStore.readyCount(getContext());
         if (ready == 0) {
             new ConfirmDialog(getContext())
-                    .setTitleText("还没有配置平台 Key")
-                    .setMessage("通用版不内置任何 Key。请到「设置 - 平台 Key 配置」填写至少一个平台的 Key，或接一个自定义接口。")
+                    .setTitleText("还没有可用的查询平台")
+                    .setMessage("通用版不内置任何 Key。请到「设置 - 平台 Key 配置」填一家平台的 Key，再在「设置 - 查询平台」里选中它。")
                     .setPositive("去配置", () -> startActivity(new Intent(getContext(), ProvidersActivity.class)))
                     .setNegative("取消", null)
                     .show();
@@ -78,7 +78,9 @@ public class HashFragment extends Fragment {
 
         final LoadingDialog loading = new LoadingDialog(getContext());
         loading.setTitleText("查询中");
-        loading.setMessage("正在并发查询 " + ready + " 个平台...");
+        com.xikeworks.fileprobe.universal.cloud.CloudProvider current =
+                com.xikeworks.fileprobe.universal.cloud.ProviderStore.effectiveProvider(getContext());
+        loading.setMessage("正在查询 " + (current == null ? "平台" : current.displayName()) + "...");
         loading.show();
 
         final String finalHash = targetHash;
@@ -89,7 +91,7 @@ public class HashFragment extends Fragment {
             String failure = null;
             try {
                 java.util.List<com.xikeworks.fileprobe.universal.cloud.ProviderResult> results =
-                        com.xikeworks.fileprobe.universal.cloud.UniversalQuery.queryAllBlocking(getContext(), finalHash);
+                        com.xikeworks.fileprobe.universal.cloud.UniversalQuery.querySelectedBlocking(getContext(), finalHash);
                 pack = com.xikeworks.fileprobe.universal.cloud.ProviderResult.pack(finalHash, label, results);
                 final String msg = ScanFlow.summary(results);
                 LocalCache.saveByHash(getContext(), finalHash, pack, "0", msg);

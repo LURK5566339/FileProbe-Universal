@@ -5,115 +5,92 @@ import android.os.Handler;
 import android.os.Looper;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 多平台并发查询调度。
- * 规则：每个平台独立线程、独立超时、独立失败；任何一个平台出错只影响它自己那一行，
- * 不会让整次查询失败。没有 Key 或已关闭的平台也会返回一条带明确原因的结果，不静默消失。
+ * 单平台查询调度。
+ *
+ * 一次查询只调用当前选中的那一家平台：聚合平台（微步、MetaDefender 等）自己内部就有
+ * 几十款引擎，几家一起查只会把同一款引擎重复算几遍、白耗各家的额度，结果页也读不动。
+ * 所以这里不再并发多家，返回值固定是一家的结果（没有可用平台时是一条带原因的提示）。
  */
 public class UniversalQuery {
 
-    public static final int PARALLELISM = 4;
-    public static final int TOTAL_TIMEOUT_SECONDS = 75;
+    public static final int TIMEOUT_SECONDS = 45;
 
     public interface Callback {
         void onDone(List<ProviderResult> results);
-        void onProgress(String providerName, int finished, int total);
     }
 
-    public static List<ProviderResult> queryAllBlocking(final Context context, final String hash) {
-        final List<CloudProvider> providers = ProviderRegistry.all(context);
-        List<ProviderResult> results = new ArrayList<>();
-        List<Future<ProviderResult>> futures = new ArrayList<>();
-        ExecutorService pool = Executors.newFixedThreadPool(Math.min(PARALLELISM, Math.max(1, providers.size())));
+    /** 没有可用平台时的提示结果，保证界面不会是空白。 */
+    private static ProviderResult noPlatformResult(Context context) {
+        ProviderResult r = new ProviderResult();
+        r.providerId = "";
+        r.providerName = "未选择平台";
+        r.status = ProviderResult.STATUS_BAD_CONFIG;
+        int ready = ProviderStore.readyCount(context);
+        if (ready == 0) {
+            r.message = "还没有可用的查询平台。请到「设置 - 平台 Key 配置」填一家平台的 Key，"
+                    + "再在「设置 - 查询平台」里选中它。";
+        } else {
+            r.message = "已配置的平台里没有选中的那一家，请到「设置 - 查询平台」重新选一个。";
+        }
+        return r;
+    }
 
-        for (final CloudProvider p : providers) {
-            futures.add(pool.submit(new Callable<ProviderResult>() {
-                @Override
-                public ProviderResult call() {
-                    if (!ProviderStore.isEnabled(context, p.id())) {
-                        ProviderResult r = new ProviderResult();
-                        r.providerId = p.id();
-                        r.providerName = p.displayName();
-                        r.status = ProviderResult.STATUS_DISABLED;
-                        r.message = p.displayName() + " 已在设置里关闭，本次未查询";
-                        return r;
-                    }
-                    if (!ProviderStore.hasKey(context, p.id())) {
-                        if (p.needsCustomConfig() && !((CustomProvider) p).isConfigured()) {
-                            ProviderResult r = new ProviderResult();
-                            r.providerId = p.id();
-                            r.providerName = p.displayName();
-                            r.status = ProviderResult.STATUS_NO_KEY;
-                            r.message = "自定义接口还没配置 URL 模板，本次未查询";
-                            return r;
-                        }
-                        ProviderResult r = new ProviderResult();
-                        r.providerId = p.id();
-                        r.providerName = p.displayName();
-                        r.status = ProviderResult.STATUS_NO_KEY;
-                        r.message = "未配置 " + p.displayName() + " 的 " + p.keyLabel()
-                                + "，已跳过（设置 - 平台 Key 配置）";
-                        return r;
-                    }
-                    try {
-                        return p.queryByHash(hash, ProviderStore.getKey(context, p.id()));
-                    } catch (Exception e) {
-                        ProviderResult r = new ProviderResult();
-                        r.providerId = p.id();
-                        r.providerName = p.displayName();
-                        r.status = ProviderResult.STATUS_PARSE_ERROR;
-                        r.message = p.displayName() + " 查询异常：" + e.getClass().getSimpleName()
-                                + (e.getMessage() == null ? "" : " - " + e.getMessage());
-                        return r;
-                    }
-                }
-            }));
+    public static List<ProviderResult> querySelectedBlocking(final Context context, final String hash) {
+        final CloudProvider p = ProviderStore.effectiveProvider(context);
+        if (p == null) {
+            return new ArrayList<>(Collections.singletonList(noPlatformResult(context)));
         }
 
-        pool.shutdown();
-        final long deadline = System.currentTimeMillis() + TOTAL_TIMEOUT_SECONDS * 1000L;
-
-        for (int i = 0; i < futures.size(); i++) {
-            CloudProvider p = providers.get(i);
-            ProviderResult r;
-            try {
-                long left = Math.max(0, deadline - System.currentTimeMillis());
-                r = futures.get(i).get(Math.min(left, 1000), TimeUnit.MILLISECONDS);
-            } catch (Exception e) {
-                futures.get(i).cancel(true);
-                r = new ProviderResult();
-                r.providerId = p.id();
-                r.providerName = p.displayName();
-                r.status = ProviderResult.STATUS_NETWORK_ERROR;
-                r.message = p.displayName() + " 查询超时（整轮超过 " + TOTAL_TIMEOUT_SECONDS + " 秒），本次没有拿到结果";
-            }
-            if (r == null) {
-                r = new ProviderResult();
-                r.providerId = p.id();
-                r.providerName = p.displayName();
-                r.status = ProviderResult.STATUS_NETWORK_ERROR;
-                r.message = p.displayName() + " 没有返回结果";
-            }
-            results.add(r);
+        final String key = ProviderStore.getKey(context, p.id());
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        ProviderResult r = null;
+        Future<ProviderResult> future = pool.submit(() -> p.queryByHash(hash, key));
+        try {
+            r = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.TimeoutException e) {
+            future.cancel(true);
+            r = new ProviderResult();
+            r.providerId = p.id();
+            r.providerName = p.displayName();
+            r.status = ProviderResult.STATUS_NETWORK_ERROR;
+            r.message = p.displayName() + " 查询超时（超过 " + TIMEOUT_SECONDS + " 秒没有返回）";
+        } catch (Exception e) {
+            future.cancel(true);
+            r = new ProviderResult();
+            r.providerId = p.id();
+            r.providerName = p.displayName();
+            r.status = ProviderResult.STATUS_PARSE_ERROR;
+            r.message = p.displayName() + " 查询异常：" + e.getClass().getSimpleName()
+                    + (e.getMessage() == null ? "" : " - " + e.getMessage());
+        } finally {
+            pool.shutdownNow();
         }
-        pool.shutdownNow();
-        return results;
+
+        if (r == null) {
+            r = new ProviderResult();
+            r.providerId = p.id();
+            r.providerName = p.displayName();
+            r.status = ProviderResult.STATUS_NETWORK_ERROR;
+            r.message = p.displayName() + " 没有返回结果";
+        }
+        return new ArrayList<>(Collections.singletonList(r));
     }
 
     /** 后台线程查询，回到主线程回调。 */
-    public static void queryAll(final Context context, final String hash, final Callback callback) {
+    public static void querySelected(final Context context, final String hash, final Callback callback) {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final List<ProviderResult> results = queryAllBlocking(context, hash);
+                final List<ProviderResult> results = querySelectedBlocking(context, hash);
                 if (callback != null) {
                     main.post(new Runnable() {
                         @Override

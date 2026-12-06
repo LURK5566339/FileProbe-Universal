@@ -1,7 +1,18 @@
-buildTypes {
-    release {
-        minifyEnabled true
-        shrinkResources true
-        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+// 根工程：只声明 Android Gradle Plugin 的版本与仓库。
+// AndroidIDE 打开工程整包编译时用的是 app/build/libs 里预先放好的依赖 jar；
+// 命令行构建走 Gradle，插件版本与下面的 classpath 一致即可。
+buildscript {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        google()
+        mavenCentral()
     }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:7.2.2'
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.buildDir
 }

@@ -18,8 +18,8 @@ import com.xikeworks.fileprobe.universal.cloud.ProviderResult;
 import com.xikeworks.fileprobe.universal.cloud.ProviderStore;
 
 /**
- * 平台 Key 配置页：每个平台单独填 Key、单独开关、单独测连通性。
- * 自定义接口在这里配置 URL 模板、方法、请求头与参数模板。
+ * 平台 Key 配置页：每个平台单独填 Key、单独测连通性，右侧开关选的是「当前查询平台」，
+ * 一次只查一家。自定义接口在这里配置 URL 模板、方法、请求头与参数模板。
  */
 public class ProvidersActivity extends AppCompatActivity {
 
@@ -47,10 +47,10 @@ public class ProvidersActivity extends AppCompatActivity {
         findViewById(R.id.row_md).setOnClickListener(v -> openKeyDialog("metadefender"));
         findViewById(R.id.row_custom).setOnClickListener(v -> openCustomDialog());
 
-        swVt.setOnCheckedChangeListener((b, checked) -> saveEnabled("virustotal", checked));
-        swTb.setOnCheckedChangeListener((b, checked) -> saveEnabled("threatbook", checked));
-        swMd.setOnCheckedChangeListener((b, checked) -> saveEnabled("metadefender", checked));
-        swCustom.setOnCheckedChangeListener((b, checked) -> saveEnabled("custom", checked));
+        swVt.setOnCheckedChangeListener((b, checked) -> pickPlatform("virustotal", checked));
+        swTb.setOnCheckedChangeListener((b, checked) -> pickPlatform("threatbook", checked));
+        swMd.setOnCheckedChangeListener((b, checked) -> pickPlatform("metadefender", checked));
+        swCustom.setOnCheckedChangeListener((b, checked) -> pickPlatform("custom", checked));
     }
 
     @Override
@@ -59,8 +59,11 @@ public class ProvidersActivity extends AppCompatActivity {
         refresh();
     }
 
-    private void saveEnabled(String id, boolean enabled) {
-        ProviderStore.setEnabled(this, id, enabled);
+    /** 开关就是单选：打开了就把当前查询平台切到它，关掉自己不算数。 */
+    private void pickPlatform(String id, boolean checked) {
+        if (checked) {
+            ProviderStore.setSelectedId(this, id);
+        }
         refresh();
     }
 
@@ -76,15 +79,15 @@ public class ProvidersActivity extends AppCompatActivity {
 
         if (custom.isConfigured()) {
             String url = ProviderStore.getCustom(this, ProviderStore.CUSTOM_URL, "");
-            tvCustom.setText((ProviderStore.isEnabled(this, "custom") ? "已配置 · " : "已关闭 · ") + url);
+            tvCustom.setText((ProviderStore.isSelected(this, "custom") ? "当前平台 · " : "") + url);
         } else {
             tvCustom.setText("未配置 URL 模板 · 点此填写");
         }
 
-        setCheckedSilently(swVt, ProviderStore.isEnabled(this, "virustotal"));
-        setCheckedSilently(swTb, ProviderStore.isEnabled(this, "threatbook"));
-        setCheckedSilently(swMd, ProviderStore.isEnabled(this, "metadefender"));
-        setCheckedSilently(swCustom, ProviderStore.isEnabled(this, "custom"));
+        setCheckedSilently(swVt, ProviderStore.isSelected(this, "virustotal"));
+        setCheckedSilently(swTb, ProviderStore.isSelected(this, "threatbook"));
+        setCheckedSilently(swMd, ProviderStore.isSelected(this, "metadefender"));
+        setCheckedSilently(swCustom, ProviderStore.isSelected(this, "custom"));
     }
 
     private void setStatus(TextView tv, android.content.Context c, String id, CloudProvider p, boolean customRow) {
@@ -93,14 +96,15 @@ public class ProvidersActivity extends AppCompatActivity {
             return;
         }
         boolean hasKey = ProviderStore.hasKey(c, id);
-        boolean enabled = ProviderStore.isEnabled(c, id);
+        boolean current = ProviderStore.isSelected(c, id);
+        String caps = com.xikeworks.fileprobe.universal.cloud.ProviderCapabilities.text(p);
         if (hasKey) {
             String key = ProviderStore.getKey(c, id);
             String masked = key.length() <= 8 ? "已填写"
                     : key.substring(0, 4) + "…" + key.substring(key.length() - 4);
-            tv.setText((enabled ? "已配置 " : "已关闭 ") + masked + " · " + p.authStyle());
+            tv.setText((current ? "当前平台 · " : "") + masked + " · " + caps);
         } else {
-            tv.setText((enabled ? "未配置" : "未配置（已关闭）") + " · 点此填写 " + p.keyLabel());
+            tv.setText((current ? "当前平台 · " : "") + "未配置 · " + caps + " · 点此填写 " + p.keyLabel());
         }
     }
 
@@ -109,7 +113,7 @@ public class ProvidersActivity extends AppCompatActivity {
         sw.setOnCheckedChangeListener(null);
         sw.setChecked(checked);
         String id = sw == swVt ? "virustotal" : sw == swTb ? "threatbook" : sw == swMd ? "metadefender" : "custom";
-        sw.setOnCheckedChangeListener((b, c) -> saveEnabled(id, c));
+        sw.setOnCheckedChangeListener((b, c) -> pickPlatform(id, c));
     }
 
     // ------------------------------------------------------------ Key 弹窗
@@ -134,7 +138,9 @@ public class ProvidersActivity extends AppCompatActivity {
 
         d.findViewById(R.id.btn_key_save).setOnClickListener(v -> {
             ProviderStore.setKey(this, providerId, et.getText().toString().trim());
-            ProviderStore.setEnabled(this, providerId, true);
+            if (ProviderStore.getSelectedId(this).isEmpty()) {
+                ProviderStore.setSelectedId(this, providerId);
+            }
             refresh();
             d.dismiss();
             Toast.makeText(this, p.displayName() + " 的 Key 已保存在本机", Toast.LENGTH_SHORT).show();

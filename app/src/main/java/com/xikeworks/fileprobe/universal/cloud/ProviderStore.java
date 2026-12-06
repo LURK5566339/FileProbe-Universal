@@ -12,7 +12,8 @@ public class ProviderStore {
     private static final String PREF = "provider_config";
 
     private static final String PREFIX_KEY = "key_";
-    private static final String PREFIX_ENABLED = "enabled_";
+    /** 当前选中的查询平台（单平台模式）：一次只查这一家。 */
+    private static final String SELECTED = "selected_provider";
 
     public static final String CUSTOM_URL = "custom_url";
     public static final String CUSTOM_METHOD = "custom_method";
@@ -32,22 +33,41 @@ public class ProviderStore {
         sp(c).edit().putString(PREFIX_KEY + providerId, key == null ? "" : key.trim()).apply();
     }
 
+    /** 这家平台是否已经配置好、可以拿来查询。自定义接口看 URL 模板，Key 可为空。 */
     public static boolean hasKey(Context c, String providerId) {
-        String k = getKey(c, providerId);
-        if (k.isEmpty()) return false;
         if ("custom".equals(providerId)) {
-            return !getCustom(c, CUSTOM_URL, "").isEmpty();
+            return !getCustom(c, CUSTOM_URL, "").trim().isEmpty();
         }
-        return true;
+        return !getKey(c, providerId).isEmpty();
     }
 
-    /** 默认全部启用；用户在设置页可以单独关掉某个平台。 */
-    public static boolean isEnabled(Context c, String providerId) {
-        return sp(c).getBoolean(PREFIX_ENABLED + providerId, true);
+    /** 用户选中的平台 id，没选过时为空串。 */
+    public static String getSelectedId(Context c) {
+        String id = sp(c).getString(SELECTED, "");
+        return id == null ? "" : id.trim();
     }
 
-    public static void setEnabled(Context c, String providerId, boolean enabled) {
-        sp(c).edit().putBoolean(PREFIX_ENABLED + providerId, enabled).apply();
+    public static void setSelectedId(Context c, String providerId) {
+        sp(c).edit().putString(SELECTED, providerId == null ? "" : providerId.trim()).apply();
+    }
+
+    /**
+     * 当前真正生效的平台：优先用户选中的那家；没选过、或者它的 Key 被清掉了，
+     * 就按注册表顺序取第一个已经配置好的平台。都没有则返回 null。
+     */
+    public static CloudProvider effectiveProvider(Context c) {
+        CloudProvider picked = ProviderRegistry.byId(c, getSelectedId(c));
+        if (picked != null && hasKey(c, picked.id())) return picked;
+        for (CloudProvider p : ProviderRegistry.all(c)) {
+            if (hasKey(c, p.id())) return p;
+        }
+        return null;
+    }
+
+    /** 这家平台是不是当前生效的那一家。 */
+    public static boolean isSelected(Context c, String providerId) {
+        CloudProvider p = effectiveProvider(c);
+        return p != null && p.id().equals(providerId);
     }
 
     public static String getCustom(Context c, String field, String def) {
@@ -59,11 +79,11 @@ public class ProviderStore {
         sp(c).edit().putString(field, value == null ? "" : value).apply();
     }
 
-    /** 已经填了 Key（自定义接口则是填了 URL）且处于启用状态的平台数量。 */
+    /** 已经填了 Key（自定义接口则是填了 URL）的平台数量：这些都可以被选来查。 */
     public static int readyCount(Context c) {
         int n = 0;
         for (CloudProvider p : ProviderRegistry.all(c)) {
-            if (isEnabled(c, p.id()) && hasKey(c, p.id())) n++;
+            if (hasKey(c, p.id())) n++;
         }
         return n;
     }

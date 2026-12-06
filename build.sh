@@ -17,7 +17,7 @@ echo "[2/6] aapt2 link"
 PKGS=$(for d in app/build/libs/*/; do if [ -f "$d/AndroidManifest.xml" ]; then grep -o 'package="[^"]*"' "$d/AndroidManifest.xml" | head -1 | sed 's/package="//;s/"//'; fi; done | sort -u | paste -sd: -)
 $BT/aapt2 link -o out/base.apk -I "$AJ" \
   --manifest app/src/main/AndroidManifest.xml \
-  --java out/gen --min-sdk-version 28 --target-sdk-version 31 --version-code 4 --version-name 1.1.0 \
+  --java out/gen --min-sdk-version 28 --target-sdk-version 31 --version-code 5 --version-name 1.2.0 \
   --extra-packages "$PKGS" --auto-add-overlay \
   -A app/src/main/assets \
   out/compiled/*.zip
@@ -38,6 +38,6 @@ $BT/zipalign -f -p 4 out/unsigned_norm.apk out/aligned.apk
 echo "[6/6] sign"
 # 这里用调试签名，只为验证产物可安装；正式发布请换成自己的 keystore
 $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --ks-key-alias android --out out/FileProbe-Universal-1.1.0.apk out/aligned.apk
-$BT/apksigner verify --print-certs out/FileProbe-Universal-1.1.0.apk | head -5
-ls -la out/FileProbe-Universal-1.1.0.apk
+  --ks-key-alias android --out out/FileProbe-Universal-1.2.0.apk out/aligned.apk
+$BT/apksigner verify --print-certs out/FileProbe-Universal-1.2.0.apk | head -5
+ls -la out/FileProbe-Universal-1.2.0.apk

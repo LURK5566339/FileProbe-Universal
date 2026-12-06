@@ -44,7 +44,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="文件探针 通用版 · 自填 Key 的多平台检测"
+                android:text="文件探针 通用版 · 自填 Key · 单平台按需检测"
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
@@ -172,7 +172,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="开源计划"
+                android:text="开源地址"
                 android:textColor="@color/text_primary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -180,7 +180,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2028-12-28"
+                android:text="github.com/LURK5566339/FileProbe-Universal"
                 android:textColor="@color/text_hint"
                 android:textSize="13sp"
                 android:fontFamily="monospace" />

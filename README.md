@@ -1,9 +1,9 @@
 # FileProbe 通用版（FileProbe Universal）
 
-XIKEWORKS 析刻科技出品的移动端文件检测工具。选一个文件，在手机上算哈希，再按你自己填的 Key 去多个威胁情报平台查一遍结论。
+XIKEWORKS 析刻科技出品的移动端文件检测工具。选一个文件，在手机上算哈希，再按你自己填的 Key 去你选中的那一家威胁情报平台查一遍结论。
 
 - 包名：`com.xikeworks.fileprobe.universal`
-- 当前版本：1.1.0（versionCode 4）
+- 当前版本：1.2.0（versionCode 5）
 - minSdk 28 / targetSdk 31
 - 语言：Java，无第三方 UI 框架，界面自绘
 - 许可：MIT（见 `LICENSE`）
@@ -37,9 +37,13 @@ XIKEWORKS 析刻科技出品的移动端文件检测工具。选一个文件，�
 
 哈希查询
 
-直接粘贴哈希就能查，同样走下面这套多平台调度。
+直接粘贴哈希就能查，同样走下面这套单平台查询。
 
-多平台并发查询
+单平台查询
+
+一次查询只调用一家平台。选哪一家由「设置 → 查询平台」决定，选完之后文件页、哈希页、应用页、结果页都只按这一家的能力与数据结构工作。
+
+为什么不再并发：微步、MetaDefender 这类平台本身就是聚合平台，一家内部就有几十款引擎，其中大量引擎（比如奇虎 360）在好几家聚合平台里都有。几家一起查，同一个引擎会被重复算几遍，既白耗各家的额度，结果页也读不动。改成单平台之后，一次查询的额度只花在一家，结论也不会互相打架。
 
 `cloud/` 目录是可插拔的查询层：`CloudProvider` 接口 + `ProviderRegistry` 注册表，加一家平台只改注册表。已实现四家：
 
@@ -50,11 +54,36 @@ XIKEWORKS 析刻科技出品的移动端文件检测工具。选一个文件，�
 | MetaDefender Cloud | 请求头 `apikey` | `GET https://api.metadefender.com/v4/hash/{hash}` | 只传哈希 |
 | 自定义接口 | 用户自定（支持 `{key}` 占位） | 用户自填 URL 模板（支持 `{hash}` 占位），GET/POST/PUT/HEAD | 只传哈希 |
 
-- 四家平台并发查询，一家失败只影响它自己那一行，不会拖垮整页；
+平台能力对照（界面按这张表生成，不支持的功能入口不会出现）：
+
+| 平台 | 哈希查询 | 文件上传 | 网页扫描 |
+| --- | --- | --- | --- |
+| VirusTotal v3 | 支持 | 支持（用户手动确认后上传，受平台配额与 32MB 限制） | 不支持 |
+| 微步在线 ThreatBook | 支持 | 不支持 | 不支持 |
+| MetaDefender Cloud | 支持 | 不支持 | 不支持 |
+| 自定义接口 | 支持（URL 模板里用 `{hash}`） | 不支持 | 不支持 |
+
+这张表不是配置项，而是代码里每家 `CloudProvider` 实际实现了哪些能力：`supportsHashQuery()`、`supportsUpload()`、`supportsUrlScan()`。目前没有任何一家实现了网页扫描，所以相关入口在整个应用里都不出现；以后哪家补上实现，只要在对应 provider 里返回 true，界面会自动多出入口。
+
+单平台内部的多引擎结果也会去重：同一款引擎在一个聚合平台里被列了两遍时（例如名称写成 `Kaspersky` 和 `Kaspersky Lab`），只保留一条，取其中最严重的结论，并在结果里标出被合并的原始引擎名。归一化规则是转小写、去掉空格与标点、剥掉 `Labs` / `Antivirus` / `Security` / `Software` / `GmbH` / `Inc` / `AV` 这类常见后缀。
+
+其它行为：
+
 - 错误分开提示：401/403 鉴权失败、429 配额用尽、404 未收录、超时、JSON 解析失败；
-- 整轮有统一截止时间，超时取消并关闭线程池，不会出现转圈永久挂着；
+- 单次查询 45 秒截止，超时取消并关闭线程池，不会出现转圈永久挂着；
+- 没有可用平台时给的是明确提示（去配置），不是空结果；
 - VirusTotal 上传超过 32MB 的文件时，先取 `/files/upload_url` 再上传；
 - 结果页可把引擎名与结论尽量译成中文，方便读。
+
+### 切换查询平台
+
+「设置 → 查询平台」里是单选，四家各占一行，行下面标着这家支持哪几种扫描方式。选中即生效并记住，下次进应用还是这一家。
+
+- 存的位置是本机 `SharedPreferences("provider_config")` 的 `selected_provider` 键，不上传；
+- 首次启动、或者从没选过时，自动取注册表顺序里第一个已经填好 Key 的平台；
+- 选中的那家 Key 被清掉之后，会自动退到下一家可用的平台；一家都没有时查询入口给的是「还没有可用的查询平台」，并带一个去配置的按钮。
+
+「设置 → 平台 Key 配置」页右侧的开关同样是这个单选：打开某家就等于把当前查询平台切到它，一次只有一家是打开的。
 
 ### 怎么配置 Key
 
@@ -112,7 +141,7 @@ Key 存在本机 `SharedPreferences("provider_config")` 里，按平台分开存
 ANDROID_SDK=/path/to/sdk ./build.sh
 ```
 
-产物在 `out/FileProbe-Universal-1.1.0.apk`。
+产物在 `out/FileProbe-Universal-1.2.0.apk`（脚本里的版本号与文件名随版本一起改）。
 
 注意：仓库里的 Gradle 文件（`build.gradle`、`settings.gradle`、`gradlew`）是 AndroidIDE 生成时的原始状态，`./gradlew assembleDebug` 这条路没有验证过；要走 Gradle 请自行补齐 AGP 配置。
 
@@ -120,7 +149,7 @@ ANDROID_SDK=/path/to/sdk ./build.sh
 
 `normalize_zip.py` 会把 APK 内每个 zip 条目的时间戳统一成 1980-01-01，压缩方式与属性位保持不变，这样同样的输入能出字节一致的包。
 
-1.1.0 的交付件就是这样验证的：源码包解压到干净目录、整包重编出的 APK 与交付的 APK 用 `cmp` 比对完全一致，SHA-256 为 `b55da3dc1725ae9989d68c311ae9f750515c7300c493ed78ed66f6efc4cc1c0c`。
+1.1.0 的交付件就是这样验证的：源码包解压到干净目录、整包重编出的 APK 与交付的 APK 用 `cmp` 比对完全一致，SHA-256 为 `b55da3dc1725ae9989d68c311ae9f750515c7300c493ed78ed66f6efc4cc1c0c`。1.2.0 只改了代码与文案，构建链路没有变化，但这一版没有在同样的环境里重新做字节比对，因此不声称 1.2.0 的可重现哈希。
 
 ## 代码结构
 
@@ -158,7 +187,8 @@ app/src/main/java/com/xikeworks/fileprobe/universal/
     ProviderStore.java          Key 与开关的本地存储
     ProviderResult.java         归一化结果（含 toJson/fromJson）
     EngineRow.java              单引擎一行
-    UniversalQuery.java         多平台并发调度
+    UniversalQuery.java         单平台查询调度（一次只查选中的那一家）
+    ProviderCapabilities.java   平台能力：哈希查询 / 文件上传 / 网页扫描
     CloudHttp.java              统一的 HTTP 出口
     VirusTotalProvider.java / VirusTotalUploader.java
     ThreatBookProvider.java
@@ -174,6 +204,17 @@ app/src/main/java/com/xikeworks/fileprobe/universal/
 - 更新检查默认关闭（`UpdateManager.UPDATE_URL` 为空串），本仓库不提供更新服务器。
 
 ## 版本变更记录
+
+### 1.2.0（versionCode 5）
+
+- 改为单平台模式：一次查询只调用一家平台，不再并发多家，重复引擎与重复扣额度的问题从根上消失；
+- 新增「设置 → 查询平台」单选，记住选择，默认取第一个已经填好 Key 的平台，没有可用平台时给明确提示而不是空结果；
+- `ProviderRegistry` / `UniversalQuery` 只取当前选中那一家，`ProviderStore` 用 `selected_provider` 记选择；
+- 结果页按单平台重做：顶部一行写明本次平台、结论与支持方式，下面直接是这一家的引擎明细，不再按平台分行；
+- 单平台内部的多引擎结果去重：同名引擎只出一条，保留最严重的结论并标出合并前的引擎名；
+- 新增平台能力声明（`supportsHashQuery()` / `supportsUpload()` / `supportsUrlScan()`），文件页与结果页按当前平台能力生成，不支持的入口不出现；
+- 「平台 Key 配置」页的开关改为同一个单选，每行标出该平台支持的方式；
+- 包名与签名不变，可直接覆盖安装。
 
 ### 1.1.0（versionCode 4，2026-11-28）
 
